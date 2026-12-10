@@ -1,3 +1,5 @@
 matematicas: 9.5
 lengua: 6.0
 geo: 8.6
+Programacion de servicios y procesos: 10.0
+Nicolas Bartolome: 8.5, 10.0

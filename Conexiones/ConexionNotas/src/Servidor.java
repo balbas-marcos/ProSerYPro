@@ -66,15 +66,15 @@ public class Servidor {
                             break;
 
                         case 2:
-                            enviar("Introduce el nombre de la asignatura:");
+                            enviar("Introduce el nombre del alumno:");
                             String asignatura = bufferDeEntrada.readUTF().trim();
 
                             if (asignatura.isEmpty()) {
-                                enviar("Error: el nombre de la asignatura no puede estar vacío.");
+                                enviar("Error: el nombre del alumno no puede estar vacío.");
                                 break;
                             }
                             if (asignatura.contains(":")) {
-                                enviar("Error: el nombre de la asignatura no puede contener ':'.");
+                                enviar("Error: el nombre del alumno no puede contener ':'.");
                                 break;
                             }
 
@@ -107,6 +107,7 @@ public class Servidor {
 
                         default:
                             System.out.println("Opción no válida. Elige una opción entre 1 y 4.");
+                            cerrarConexion();
                             break;
                     }
                     enviar(alumno.mostrarMenu());

@@ -1,4 +1,3 @@
-
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -11,42 +10,40 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Scanner;
 
 /**
- * Programa para gestionar las notas de un alumno en distintas asignaturas,
+ * Programa para gestionar las notas de distintos alumnos,
  * persistiendo los datos en un archivo de texto (.txt).
+ * Formato por línea: "Nombre del Alumno: 8.5, 7.0"
  */
-public class GestorNotasAlumno {
+public class GestorNotasAlumno implements Runnable{
 
-    // Nombre por defecto del archivo donde se guardan las asignaturas y sus notas
     private static final String ARCHIVO_POR_DEFECTO = "notas_alumno.txt";
     private static final double NOTA_MINIMA = 0.0;
     private static final double NOTA_MAXIMA = 10.0;
 
     private final Path rutaArchivo;
-    // Mantiene el orden en que se registran las asignaturas
-    private final Map<String, List<Double>> notasPorAsignatura;
+    // Mantiene el orden en que se registran los alumnos
+    private final Map<String, List<Double>> notasPorAlumno;
 
-    /**
-     * Constructor que inicializa el gestor con la ruta del archivo indicada.
-     *
-     * @param nombreArchivo Nombre o ruta del archivo .txt de notas.
-     */
-    public GestorNotasAlumno(String nombreArchivo) {
-        this.rutaArchivo = Paths.get(nombreArchivo);
-        this.notasPorAsignatura = new LinkedHashMap<>();
+    public GestorNotasAlumno() {
+        this(ARCHIVO_POR_DEFECTO);
     }
 
-    /**
-     * Lee y carga las asignaturas y notas desde el archivo .txt. Si el archivo
-     * no existe todavía, lo crea automáticamente sin lanzar error.
-     */
+    public GestorNotasAlumno(String nombreArchivo) {
+        this.rutaArchivo = Paths.get(nombreArchivo);
+        this.notasPorAlumno = new LinkedHashMap<>();
+    }
+
+    
+     @Override
+    public void run() {
+        
+    }
     public void cargarNotas() {
-        notasPorAsignatura.clear();
+        notasPorAlumno.clear();
 
         try {
-            // Si el archivo no existe, se crea vacío automáticamente
             if (Files.notExists(rutaArchivo)) {
                 if (rutaArchivo.getParent() != null) {
                     Files.createDirectories(rutaArchivo.getParent());
@@ -63,20 +60,19 @@ public class GestorNotasAlumno {
                     numeroLinea++;
                     String lineaLimpia = linea.trim();
                     if (lineaLimpia.isEmpty()) {
-                        continue; // Ignorar líneas en blanco
+                        continue;
                     }
 
-                    // Formato esperado: "Asignatura: 8.5, 7.0"
                     int indiceDosPuntos = lineaLimpia.indexOf(':');
                     if (indiceDosPuntos <= 0) {
                         System.out.println("Aviso: formato inválido en la línea " + numeroLinea + " del archivo.");
                         continue;
                     }
 
-                    String asignatura = lineaLimpia.substring(0, indiceDosPuntos).trim();
+                    String alumno = lineaLimpia.substring(0, indiceDosPuntos).trim();
                     String textoNotas = lineaLimpia.substring(indiceDosPuntos + 1).trim();
 
-                    List<Double> listaNotas = obtenerOCrearListaAsignatura(asignatura);
+                    List<Double> listaNotas = obtenerOCrearListaAlumno(alumno);
 
                     if (!textoNotas.isEmpty()) {
                         String[] partesNotas = textoNotas.split(",");
@@ -105,23 +101,17 @@ public class GestorNotasAlumno {
     }
 
     /**
-     * Añade una nueva nota a una asignatura (si no existe, la crea) y actualiza
-     * el archivo .txt.
-     *
-     * @param asignatura Nombre de la asignatura.
-     * @param nota Calificación numérica entre 0 y 10.
-     * @return true si la nota se añadió y guardó correctamente; false en caso
-     * contrario.
+     * Añade una nueva nota a un alumno (si no existe, lo crea) y actualiza el archivo .txt.
      */
-    public boolean anadirNota(String asignatura, double nota) {
-        if (asignatura == null || asignatura.trim().isEmpty()) {
-            System.out.println("Error: el nombre de la asignatura no puede estar vacío.");
+    public boolean anadirNota(String alumno, double nota) {
+        if (alumno == null || alumno.trim().isEmpty()) {
+            System.out.println("Error: el nombre del alumno no puede estar vacío.");
             return false;
         }
 
-        String asignaturaLimpia = asignatura.trim();
-        if (asignaturaLimpia.contains(":")) {
-            System.out.println("Error: el nombre de la asignatura no puede contener el carácter ':'.");
+        String alumnoLimpio = alumno.trim();
+        if (alumnoLimpio.contains(":")) {
+            System.out.println("Error: el nombre del alumno no puede contener el carácter ':'.");
             return false;
         }
 
@@ -130,19 +120,17 @@ public class GestorNotasAlumno {
             return false;
         }
 
-        // Recargamos antes de modificar para no perder cambios externos en el .txt
         cargarNotas();
 
-        List<Double> listaNotas = obtenerOCrearListaAsignatura(asignaturaLimpia);
+        List<Double> listaNotas = obtenerOCrearListaAlumno(alumnoLimpio);
         listaNotas.add(nota);
 
         return guardarNotas();
     }
 
-
     private boolean guardarNotas() {
         try (BufferedWriter escritor = Files.newBufferedWriter(rutaArchivo, StandardCharsets.UTF_8)) {
-            for (Map.Entry<String, List<Double>> entrada : notasPorAsignatura.entrySet()) {
+            for (Map.Entry<String, List<Double>> entrada : notasPorAlumno.entrySet()) {
                 StringBuilder sb = new StringBuilder();
                 sb.append(entrada.getKey()).append(": ");
 
@@ -151,7 +139,6 @@ public class GestorNotasAlumno {
                     if (i > 0) {
                         sb.append(", ");
                     }
-                    // Se usa Locale.US para guardar siempre con punto decimal
                     sb.append(formatearNota(notas.get(i)));
                 }
 
@@ -165,37 +152,40 @@ public class GestorNotasAlumno {
         }
     }
 
+    /**
+     * Calcula y muestra la media de cada alumno y devuelve la media global.
+     */
     public double calcularMedia() {
         cargarNotas();
 
         double sumaTotal = 0.0;
         int cantidadTotal = 0;
 
-        System.out.println("\n--- Medias por asignatura ---");
-        if (notasPorAsignatura.isEmpty()) {
-            System.out.println("No hay asignaturas ni notas registradas.");
+        System.out.println("\n--- Medias por alumno ---");
+        if (notasPorAlumno.isEmpty()) {
+            System.out.println("No hay alumnos ni notas registradas.");
             return 0.0;
         }
 
-        for (Map.Entry<String, List<Double>> entrada : notasPorAsignatura.entrySet()) {
+        for (Map.Entry<String, List<Double>> entrada : notasPorAlumno.entrySet()) {
             List<Double> notas = entrada.getValue();
             if (notas.isEmpty()) {
                 System.out.println("- " + entrada.getKey() + ": sin notas");
                 continue;
             }
 
-            double sumaAsignatura = 0.0;
+            double sumaAlumno = 0.0;
             for (double nota : notas) {
-                sumaAsignatura += nota;
+                sumaAlumno += nota;
             }
-            double mediaAsignatura = sumaAsignatura / notas.size();
+            double mediaAlumno = sumaAlumno / notas.size();
             System.out.printf(Locale.US, "- %s: %.2f (%d %s)%n",
                     entrada.getKey(),
-                    mediaAsignatura,
+                    mediaAlumno,
                     notas.size(),
                     notas.size() == 1 ? "nota" : "notas");
 
-            sumaTotal += sumaAsignatura;
+            sumaTotal += sumaAlumno;
             cantidadTotal += notas.size();
         }
 
@@ -207,8 +197,7 @@ public class GestorNotasAlumno {
     }
 
     /**
-     * Lee el archivo .txt y muestra por consola todas las asignaturas y sus
-     * notas.
+     * Lee el archivo .txt y devuelve un texto con todos los alumnos y sus notas.
      */
     public String mostrarNotas() {
         cargarNotas();
@@ -216,12 +205,12 @@ public class GestorNotasAlumno {
         StringBuilder salida = new StringBuilder();
         salida.append("\n--- Notas guardadas (").append(rutaArchivo.getFileName()).append(") ---\n");
 
-        if (notasPorAsignatura.isEmpty()) {
+        if (notasPorAlumno.isEmpty()) {
             salida.append("El archivo está vacío. Todavía no hay notas registradas.\n");
             return salida.toString();
         }
 
-        for (Map.Entry<String, List<Double>> entrada : notasPorAsignatura.entrySet()) {
+        for (Map.Entry<String, List<Double>> entrada : notasPorAlumno.entrySet()) {
             List<Double> notas = entrada.getValue();
             salida.append("- ").append(entrada.getKey()).append(": ");
 
@@ -241,33 +230,21 @@ public class GestorNotasAlumno {
         return salida.toString();
     }
 
-    /**
-     * Busca la asignatura ignorando mayúsculas/minúsculas para evitar
-     * duplicados (por ejemplo, "Matemáticas" y "matemáticas"). Si no existe, la
-     * crea.
-     */
-    private List<Double> obtenerOCrearListaAsignatura(String asignatura) {
-        for (Map.Entry<String, List<Double>> entrada : notasPorAsignatura.entrySet()) {
-            if (entrada.getKey().equalsIgnoreCase(asignatura)) {
+    private List<Double> obtenerOCrearListaAlumno(String alumno) {
+        for (Map.Entry<String, List<Double>> entrada : notasPorAlumno.entrySet()) {
+            if (entrada.getKey().equalsIgnoreCase(alumno)) {
                 return entrada.getValue();
             }
         }
         List<Double> nuevaLista = new ArrayList<>();
-        notasPorAsignatura.put(asignatura, nuevaLista);
+        notasPorAlumno.put(alumno, nuevaLista);
         return nuevaLista;
     }
 
-    /**
-     * Comprueba si una nota está dentro del rango permitido [0, 10].
-     */
     private boolean esNotaValida(double nota) {
         return !Double.isNaN(nota) && !Double.isInfinite(nota) && nota >= NOTA_MINIMA && nota <= NOTA_MAXIMA;
     }
 
-    /**
-     * Formatea una nota con un máximo de dos decimales limpios (ej. 8.5, 7.0,
-     * 9.25).
-     */
     private String formatearNota(double nota) {
         if (Math.abs(nota * 10 - Math.round(nota * 10)) < 1e-9) {
             return String.format(Locale.US, "%.1f", nota);
@@ -275,16 +252,12 @@ public class GestorNotasAlumno {
         return String.format(Locale.US, "%.2f", nota);
     }
 
-    /**
-     * Punto de entrada con el menú interactivo por consola.
-     */
     public static String mostrarMenu() {
-        return "\n=== GESTOR DE NOTAS DEL ALUMNO ===\n"
+        return "\n=== GESTOR DE NOTAS DE ALUMNOS ===\n"
                 + "1) Ver notas guardadas\n"
-                + "2) Añadir una nota a una asignatura\n"
+                + "2) Añadir una nota a un alumno\n"
                 + "3) Calcular y mostrar la media\n"
                 + "4) Salir\n"
                 + "Elige una opción: ";
     }
-  
 }
