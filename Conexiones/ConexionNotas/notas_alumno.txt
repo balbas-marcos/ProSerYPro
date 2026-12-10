@@ -1,0 +1,3 @@
+matematicas: 9.5
+lengua: 6.0
+geo: 8.6
