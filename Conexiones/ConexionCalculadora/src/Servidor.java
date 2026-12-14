@@ -56,57 +56,35 @@ public class Servidor {
                     try {
                         opcion = Integer.parseInt(opcionTexto);
                     } catch (NumberFormatException e) {
-                        System.out.println("Entrada no válida. Por favor, introduce un número del 1 al 4.");
+                        System.out.println("Entrada no válida. Por favor, introduce un número del 1 al 5.");
                         continue;
                     }
 
                     switch (opcion) {
                         case 1:
-                            enviar(calculadora.mostrarNotas());
+                            enviar("El resutlado es: " + operar(1));
                             break;
 
                         case 2:
-                            enviar("Introduce el nombre del calculadora:");
-                            String asignatura = bufferDeEntrada.readUTF().trim();
-
-                            if (asignatura.isEmpty()) {
-                                enviar("Error: el nombre del calculadora no puede estar vacío.");
-                                break;
-                            }
-                            if (asignatura.contains(":")) {
-                                enviar("Error: el nombre del calculadora no puede contener ':'.");
-                                break;
-                            }
-
-                            enviar("Introduce la nota (0 a 10):");
-                            // Se acepta tanto punto como coma decimal (ej. 8.5 u 8,5)
-                            String notaTexto = bufferDeEntrada.readUTF().trim().replace(',', '.');
-
-                            try {
-                                double nota = Double.parseDouble(notaTexto);
-                                if (calculadora.anadirNota(asignatura, nota)) {
-                                    enviar("Nota guardada correctamente en '" + "notas_calculadora.txt" + "'.");
-                                } else {
-                                    enviar("Error: no se pudo guardar la nota (revisa que esté entre 0 y 10).");
-                                }
-                            } catch (NumberFormatException e) {
-                                enviar("Error: debes introducir un número válido para la nota (por ejemplo, 7.5).");
-                            }
+                            enviar("El resutlado es: " + operar(2));
                             break;
 
                         case 3:
-                            double mediaGeneral = calculadora.calcularMedia();
-                            String mediaString = "Media general del calculadora:\t" + mediaGeneral;
-                            enviar(mediaString);
+                            enviar("El resutlado es: " + operar(3));
                             break;
 
                         case 4:
+                            enviar("El resutlado es: " + operar(4));
+                            break;
+
+                        case 5:
                             salir = true;
                             System.out.println("Saliendo del gestor de notas. ¡Hasta pronto!");
+                            cerrarConexion();
                             break;
 
                         default:
-                            System.out.println("Opción no válida. Elige una opción entre 1 y 4.");
+                            System.out.println("Opción no válida. Elige una opción entre 1 y 5.");
                             cerrarConexion();
                             break;
                     }
@@ -118,6 +96,34 @@ public class Servidor {
         } catch (IOException e) {
             cerrarConexion();
         }
+
+    }
+
+    public double operar(int opcion) throws IOException {
+        double resultado = 0;
+        enviar("Introduce el primer número: ");
+        double num1 = Double.parseDouble(bufferDeEntrada.readUTF().trim());
+
+        enviar("Introduce el segundo número: ");
+        double num2 = Double.parseDouble(bufferDeEntrada.readUTF().trim());
+        switch (opcion) {
+            case 1:
+                resultado = num1 + num2;
+                break;
+            case 2:
+                resultado = num1 - num2;
+                break;
+            case 3:
+                resultado = num1 * num2;
+                break;
+            case 4:
+                resultado = num1 / num2;
+                break;
+            default:
+                throw new AssertionError();
+        }
+
+        return resultado;
 
     }
 
