@@ -1,6 +1,7 @@
 
 import java.net.*;
 import java.io.*;
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Scanner;
 
@@ -13,11 +14,15 @@ public class Servidor {
     Scanner escaner = new Scanner(System.in);
     final String COMANDO_TERMINACION = "salir()";
 
+    private ArrayList<Socket> usuarios_conectados = new ArrayList<Socket>();
+
     public void levantarConexion(int puerto) {
         try {
             serverSocket = new ServerSocket(puerto);
             mostrarTexto("Esperando conexión entrante en el puerto " + String.valueOf(puerto) + "...");
+
             socket = serverSocket.accept();
+            usuarios_conectados.add(socket);
             mostrarTexto("Conexión establecida con: " + socket.getInetAddress().getHostName() + "\n\n\n");
         } catch (Exception e) {
             mostrarTexto("Error en levantarConexion(): " + e.getMessage());
@@ -39,101 +44,91 @@ public class Servidor {
         String st = "";
         Calculadora calculadora = new Calculadora();
 
-        try {
-            enviar(calculadora.mostrarMenu());
+        for (int i = usuarios_conectados.size() - 1; i >= 0; i--) {
 
-            do {
-                st = (String) bufferDeEntrada.readUTF();
-                mostrarTexto("\n[Cliente] => " + st);
-                System.out.print("\n[Usted] => ");
-                boolean salir = false;
+            socket = usuarios_conectados.get(i);
+            try {
+                enviar(calculadora.mostrarMenu());
 
-                while (!salir) {
-                    calculadora.mostrarMenu();
-                    String opcionTexto = bufferDeEntrada.readUTF();
+                do {
+                    st = (String) bufferDeEntrada.readUTF();
+                    mostrarTexto("\n[Cliente] => " + st);
+                    System.out.print("\n[Usted] => ");
+                    boolean salir = false;
 
-                    int opcion;
-                    try {
-                        opcion = Integer.parseInt(opcionTexto);
-                    } catch (NumberFormatException e) {
-                        System.out.println("Entrada no válida. Por favor, introduce un número del 1 al 5.");
-                        continue;
+                    while (!salir) {
+                        calculadora.mostrarMenu();
+                        String opcionTexto = bufferDeEntrada.readUTF();
+
+                        int opcion;
+                        try {
+                            opcion = Integer.parseInt(opcionTexto);
+                        } catch (NumberFormatException e) {
+                            System.out.println("Entrada no válida. Por favor, introduce un número del 1 al 5.");
+                            continue;
+                        }
+
+                        switch (opcion) {
+                            case 1:
+                                enviar("El resutlado es: " + operar(opcion));
+                                break;
+
+                            case 2:
+                                enviar("El resutlado es: " + operar(opcion));
+                                break;
+
+                            case 3:
+                                enviar("El resutlado es: " + operar(opcion));
+                                break;
+
+                            case 4:
+                                enviar("El resutlado es: " + operar(opcion));
+                                break;
+
+                            case 5:
+                                salir = true;
+                                System.out.println("Saliendo del gestor de notas. ¡Hasta pronto!");
+                                cerrarConexion();
+                                break;
+
+                            default:
+                                System.out.println("Opción no válida. Elige una opción entre 1 y 5.");
+                                cerrarConexion();
+                                break;
+                        }
+                        enviar(calculadora.mostrarMenu());
+
                     }
 
-                    switch (opcion) {
-                        case 1:
-                            enviar("El resutlado es: " + operar(1));
-                            break;
-
-                        case 2:
-                            enviar("El resutlado es: " + operar(2));
-                            break;
-
-                        case 3:
-                            enviar("El resutlado es: " + operar(3));
-                            break;
-
-                        case 4:
-                            enviar("El resutlado es: " + operar(4));
-                            break;
-
-                        case 5:
-                            salir = true;
-                            System.out.println("Saliendo del gestor de notas. ¡Hasta pronto!");
-                            cerrarConexion();
-                            break;
-
-                        default:
-                            System.out.println("Opción no válida. Elige una opción entre 1 y 5.");
-                            cerrarConexion();
-                            break;
-                    }
-                    enviar(calculadora.mostrarMenu());
-
-                }
-
-            } while (!st.equals(COMANDO_TERMINACION));
-        } catch (IOException e) {
-            cerrarConexion();
+                } while (!st.equals(COMANDO_TERMINACION));
+            } catch (IOException e) {
+                cerrarConexion();
+            }
         }
 
     }
 
     public double operar(int opcion) throws IOException {
-        double resultado = 0;
         enviar("Introduce el primer número: ");
         double num1 = Double.parseDouble(bufferDeEntrada.readUTF().trim());
 
         enviar("Introduce el segundo número: ");
         double num2 = Double.parseDouble(bufferDeEntrada.readUTF().trim());
-        switch (opcion) {
-            case 1:
-                resultado = num1 + num2;
-                break;
-            case 2:
-                resultado = num1 - num2;
-                break;
-            case 3:
-                resultado = num1 * num2;
-                break;
-            case 4:
-                resultado = num1 / num2;
-                break;
-            default:
-                throw new AssertionError();
-        }
 
-        return resultado;
-
+        return Calculadora.operar(opcion, num1, num2);
     }
 
     public void enviar(String s) {
-        try {
-            bufferDeSalida.writeUTF(s);
-            bufferDeSalida.flush();
-        } catch (IOException e) {
-            mostrarTexto("Error en enviar(): " + e.getMessage());
+        for (Socket u : usuarios_conectados) {
+
+            try {
+                bufferDeSalida.writeUTF(s);
+                bufferDeSalida.flush();
+            } catch (IOException e) {
+                mostrarTexto("Error en enviar(): " + e.getMessage());
+            }
         }
+
     }
 
     public static void mostrarTexto(String s) {

@@ -31,4 +31,29 @@ public class Calculadora implements Runnable {
                 + "5) Salir\n"
                 + "Elige una opción: ";
     }
+    
+    
+    /**
+     * Realiza la operación indicada sobre los dos números recibidos.
+     *
+     * @param opcion 1) Sumar, 2) Restar, 3) Multiplicar, 4) Dividir.
+     * @param num1 Primer operando.
+     * @param num2 Segundo operando.
+     * @return El resultado de la operación.
+     * @throws IllegalArgumentException Si la opción no es válida.
+     */
+    public static double operar(int opcion, double num1, double num2) {
+        switch (opcion) {
+            case 1:
+                return num1 + num2;
+            case 2:
+                return num1 - num2;
+            case 3:
+                return num1 * num2;
+            case 4:
+                return num1 / num2;
+            default:
+                throw new IllegalArgumentException("Opción no válida: " + opcion);
+        }
+    }
 }
